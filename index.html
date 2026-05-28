@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mission Control: Felix's Factfile Quest</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Urbanist:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Urbanist', sans-serif;
+            background-color: #0b0f19;
+            color: #f1f5f9;
+        }
+        .retro-clock {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+        .retro-score {
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 1px;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        .neon-border {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+        }
+        .neon-success {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+            border-color: #10b981 !important;
+        }
+        .neon-secret {
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+            border-color: #f59e0b !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 md:p-6 relative">
+
+    <!-- STARTUP ROLE SELECTION OVERLAY -->
+    <div id="roleOverlay" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 transition-all duration-500">
+        <div class="max-w-md w-full text-center space-y-8">
+            <div class="space-y-3">
+                <div class="inline-flex bg-blue-600/10 text-blue-400 p-4 rounded-2xl border border-blue-500/20 animate-bounce mb-2">
+                    <i class="fa-solid fa-user-astronaut text-4xl"></i>
+                </div>
+                <h1 class="text-3xl font-extrabold uppercase tracking-wide font-sans">Co-op Mission Station</h1>
+                <p class="text-slate-400 text-sm">Welcome back, Captains! Partner A and B must collaborate to crack the Past Simple flight record. You CANNOT complete this alone.</p>
+            </div>
+
+            <div class="space-y-4">
+                <button onclick="lockAndStart('A')" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-extrabold py-4 px-6 rounded-2xl transition-all shadow-lg shadow-blue-900/30 flex items-center justify-between group">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-satellite-dish text-xl group-hover:rotate-12 transition-transform"></i> Launch Control (Student A)</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+                
+                <button onclick="lockAndStart('B')" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-extrabold py-4 px-6 rounded-2xl transition-all border border-slate-700 flex items-center justify-between group">
+                    <span class="flex items-center gap-3"><i class="fa-solid fa-shuttle-space text-xl group-hover:translate-x-1 transition-transform"></i> Space Capsule (Student B)</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <div class="pt-4 border-t border-slate-900">
+                    <button onclick="promptTeacherUnlock()" class="text-xs text-slate-500 hover:text-slate-300 font-bold uppercase tracking-widest transition-colors">
+                        <i class="fa-solid fa-graduation-cap mr-1"></i> Teacher Administration Access
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <div class="max-w-6xl mx-auto w-full flex flex-col justify-between flex-grow space-y-6">
+        
+        <!-- HEADER & GAME TIMER/SCORE PANEL -->
+        <header class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 md:p-6 flex flex-col md:flex-row items-center justify-between gap-4 neon-border">
+            <div class="flex items-center gap-4">
+                <div class="bg-blue-600/20 text-blue-400 p-3 rounded-xl border border-blue-500/30">
+                    <i class="fa-solid fa-shuttle-space text-2xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-extrabold uppercase tracking-wide">Felix's Factfile Quest</h1>
+                    <p class="text-sm text-slate-400">Collaborate to decode the secret flight coordinate key!</p>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+                <!-- POINTS TRACKER -->
+                <div class="flex items-center gap-3 bg-black/40 px-5 py-3 rounded-xl border border-emerald-500/20">
+                    <div class="text-center">
+                        <span class="text-[10px] uppercase text-emerald-500 block font-bold tracking-widest">Team score</span>
+                        <span id="scoreDisplay" class="retro-score text-2xl md:text-3xl text-emerald-400 font-bold">0 XP</span>
+                    </div>
+                    <div class="bg-emerald-500/10 text-emerald-400 p-2 rounded-lg border border-emerald-500/20">
+                        <i class="fa-solid fa-trophy text-sm md:text-base"></i>
+                    </div>
+                </div>
+
+                <!-- DIGITAL TIMER PANEL -->
+                <div class="flex items-center gap-3 bg-black/40 px-5 py-3 rounded-xl border border-slate-800">
+                    <div class="text-center">
+                        <span class="text-[10px] uppercase text-slate-500 block font-bold tracking-widest">Time Left</span>
+                        <span id="timerDisplay" class="retro-clock text-2xl md:text-3xl text-red-500 font-bold">04:00</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <button id="timerBtn" onclick="toggleTimer()" class="bg-blue-600 hover:bg-blue-500 text-white text-[10px] px-2.5 py-0.5 rounded font-bold transition-all flex items-center gap-1">
+                            <i id="playIcon" class="fa-solid fa-play"></i> <span id="btnText">Start</span>
+                        </button>
+                        <button onclick="resetTimer()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] px-2.5 py-0.5 rounded font-bold transition-all">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- STATION LOCK BAR -->
+        <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between bg-slate-900 px-5 py-3 rounded-xl border border-slate-800">
+                <div class="flex items-center gap-3">
+                    <div class="w-3.5 h-3.5 rounded-full bg-emerald-500 animate-pulse"></div>
+                    <span class="text-xs md:text-sm font-extrabold uppercase tracking-wider text-slate-300">
+                        Device Station: <span id="stationBadge" class="text-emerald-400 font-mono">Loading Station...</span>
+                    </span>
+                </div>
+                <button onclick="showRoleOverlay()" class="text-xs text-slate-500 hover:text-slate-300 transition-colors font-bold uppercase tracking-wider">
+                    <i class="fa-solid fa-rotate mr-1"></i> Switch Station
+                </button>
+            </div>
+            
+            <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                <div id="progressBar" class="bg-gradient-to-r from-blue-500 to-emerald-500 h-full w-0 transition-all duration-500 rounded-full"></div>
+            </div>
+        </div>
+
+        <!-- COOPERATIVE PLAYGROUND GRID -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            
+            <!-- LEFT COLUMN: GAPS TO COMPLETE -->
+            <div class="lg:col-span-7 bg-slate-900/40 border border-slate-800/80 rounded-2xl p-5 md:p-6 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-extrabold text-blue-400 flex items-center gap-2">
+                            <i class="fa-solid fa-file-pen"></i> Your Missing Logs
+                        </h2>
+                        <span class="bg-blue-500/10 text-blue-400 text-xs font-bold px-2.5 py-1 rounded-full border border-blue-500/20 uppercase tracking-widest">Double-Transformation Gaps</span>
+                    </div>
+                    <p class="text-sm text-slate-400 mb-6 leading-relaxed">
+                        Warning: You don't have the original verbs! Ask your partner for their <strong>Secure Verbs</strong>. E.g., <em>"What is the verb for number 2?"</em>. Once they tell you, type it in the past simple.
+                    </p>
+                    <div id="logsContainer" class="space-y-4">
+                        <!-- Dynamic fact rows populated via JS -->
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between">
+                    <span class="text-xs text-slate-500 font-bold uppercase tracking-wider">Coordinates Unlocked</span>
+                    <button onclick="verifyAll()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i> Verify Coordinates
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: PARTNER'S SECURE VERB DATA & KEY CODE RECEIVER -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- VERB BANK BELONGING TO THE PARTNER -->
+                <div class="bg-slate-900/90 border-2 border-dashed border-blue-500/20 rounded-2xl p-5 md:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-extrabold text-amber-400 flex items-center gap-2">
+                            <i class="fa-solid fa-key"></i> Partner's Verbs (Read Aloud)
+                        </h2>
+                        <span class="bg-amber-400/10 text-amber-400 text-xs font-bold px-2.5 py-1 rounded-full border border-amber-400/20 uppercase tracking-widest">For your partner</span>
+                    </div>
+                    <p class="text-sm text-slate-400 mb-4 leading-relaxed">
+                        Your partner needs these verbs to complete their sheets! Read them the **Base Verb** when they ask for it. Do not let them see your screen!
+                    </p>
+                    
+                    <div id="intelContainer" class="space-y-3">
+                        <!-- Dynamic helper items populated via JS -->
+                    </div>
+                </div>
+
+                <!-- FINAL INTEGRATED DECRYPTION DECK -->
+                <div class="bg-slate-900/90 border-2 border-amber-500/30 rounded-2xl p-5 md:p-6">
+                    <h3 class="text-base font-extrabold text-amber-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-terminal animate-pulse"></i> Capsule Launch Deck
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">
+                        Correct past simple inputs unlock <strong>glowing orange coordinates</strong> on your rows. Call them out to each other and type the complete 12-character key in correct numerical order (1 to 12) below!
+                    </p>
+                    <div class="flex flex-col gap-3">
+                        <input type="text" id="masterLaunchKey" placeholder="Enter combined 12-char key..." 
+                            class="bg-slate-950 border border-amber-500/50 text-amber-400 font-mono font-bold uppercase text-center rounded-xl p-3 text-lg tracking-widest focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400">
+                        <button onclick="checkMasterKey()" class="w-full bg-amber-600 hover:bg-amber-500 text-slate-950 font-black py-3 rounded-xl transition-all shadow-lg shadow-amber-900/30 uppercase text-sm tracking-widest">
+                            <i class="fa-solid fa-rocket mr-1"></i> Initiate Space Jump
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- DEBRIEF PANEL -->
+        <div id="debriefPanel" class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-6 hidden">
+            <h2 class="text-xl font-extrabold text-emerald-400 flex items-center gap-2 mb-4">
+                <i class="fa-solid fa-circle-question animate-bounce"></i> Mission Debrief: Guided Discovery
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-black/30 p-4 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-sm text-slate-400 mb-2 uppercase tracking-wider">Concept Check 1: Negative Forms</h3>
+                    <p class="text-base text-slate-200 mb-3">Look at Sentence 8 & 10: <strong>"He didn't like... He didn't sleep..."</strong></p>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-arrow-right text-emerald-400 mt-1"></i> Why did "like" and "sleep" stay in their normal base forms?</li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-arrow-right text-emerald-400 mt-1"></i> What word shows us the sentence is in the past? (<strong>didn't</strong>)</li>
+                    </ul>
+                </div>
+                <div class="bg-black/30 p-4 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-sm text-slate-400 mb-2 uppercase tracking-wider">Concept Check 2: Regular vs Irregular</h3>
+                    <p class="text-base text-slate-200 mb-3">Sort these verbs mentally: <strong>grew, set, took, married, needed</strong></p>
+                    <ul class="space-y-2 text-sm text-slate-400">
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-arrow-right text-emerald-400 mt-1"></i> Which ones end in <strong>-ed</strong>? (Regular: married, needed)</li>
+                        <li class="flex items-start gap-2"><i class="fa-solid fa-arrow-right text-emerald-400 mt-1"></i> Which ones change completely? (Irregular: grew, set, took)</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AUDIO SYSTEM -->
+    <script>
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freq, duration, type = "sine") {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            osc.type = type;
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+    </script>
+
+    <!-- CORE GAME CONTROLLER -->
+    <script>
+        const factfile = [
+            { id: 1, verb: "be", phraseBefore: "He", phraseAfter: "born on 20th April 1969.", target: "was", holder: "A", codeChar: "F" },
+            { id: 2, verb: "grow", phraseBefore: "He", phraseAfter: "up in Salzburg, Austria.", target: "grew", holder: "B", codeChar: "E" },
+            { id: 3, verb: "begin", phraseBefore: "He", phraseAfter: "skydiving when he was 16.", target: "began", holder: "A", codeChar: "L" },
+            { id: 4, verb: "set", phraseBefore: "In 1999, he", phraseAfter: "the world record for the highest jump from a building.", target: "set", holder: "B", codeChar: "I" },
+            { id: 5, verb: "fly", phraseBefore: "In 2003, he", phraseAfter: "23 miles across the English Channel.", target: "flew", holder: "A", codeChar: "X" },
+            { id: 6, verb: "wear", phraseBefore: "For this, he", phraseAfter: "special wings on his arms.", target: "wore", holder: "B", codeChar: "J" },
+            { id: 7, verb: "take", phraseBefore: "It", phraseAfter: "him seven years to prepare for the space dive.", target: "took", holder: "A", codeChar: "U" },
+            { id: 8, verb: "not like", phraseBefore: "He", phraseAfter: "wearing his space suit...", target: "didn't like", holder: "B", codeChar: "M" },
+            { id: 9, verb: "need", phraseBefore: "...and he", phraseAfter: "the help of a psychologist.", target: "needed", holder: "A", codeChar: "P" },
+            { id: 10, verb: "not sleep", phraseBefore: "He", phraseAfter: "the night before his space dive.", target: "didn't sleep", holder: "B", codeChar: "Z" },
+            { id: 11, verb: "marry", phraseBefore: "He", phraseAfter: "his girlfriend, Nicole Oetl, the year after the space dive.", target: "married", holder: "A", codeChar: "O" },
+            { id: 12, verb: "break", phraseBefore: "During the jump, he", phraseAfter: "the sound barrier in freefall.", target: "broke", holder: "B", codeChar: "N" }
+        ];
+
+        const expectedLaunchKey = "FELIXJUMPZON";
+
+        let currentRole = ""; 
+        let timerSeconds = 240; 
+        let timerInterval = null;
+
+        function showRoleOverlay() {
+            document.getElementById("roleOverlay").classList.remove("pointer-events-none", "opacity-0");
+        }
+
+        function lockAndStart(role) {
+            currentRole = role;
+            
+            const badge = document.getElementById("stationBadge");
+            if (role === 'A') {
+                badge.textContent = "Launch Control Locked (A)";
+                badge.className = "text-blue-400 font-extrabold";
+            } else if (role === 'B') {
+                badge.textContent = "Space Capsule Locked (B)";
+                badge.className = "text-amber-400 font-extrabold";
+            } else if (role === 'T') {
+                badge.textContent = "Class Check Active (Teacher)";
+                badge.className = "text-fuchsia-400 font-extrabold";
+            }
+
+            document.getElementById("roleOverlay").classList.add("pointer-events-none", "opacity-0");
+            
+            renderScene();
+            updateScoreUI();
+            playSound(440, 0.15, "triangle");
+        }
+
+        function promptTeacherUnlock() {
+            const code = prompt("Enter Administration Code:");
+            if (code === "1234") {
+                lockAndStart('T');
+            } else {
+                alert("Incorrect access key.");
+            }
+        }
+
+        function renderScene() {
+            const logsContainer = document.getElementById("logsContainer");
+            const intelContainer = document.getElementById("intelContainer");
+            
+            logsContainer.innerHTML = "";
+            intelContainer.innerHTML = "";
+
+            factfile.forEach(fact => {
+                const isMyGap = (currentRole === "T" || fact.holder === currentRole);
+
+                if (isMyGap) {
+                    const row = document.createElement("div");
+                    row.className = "flex flex-wrap items-center gap-2 p-3 bg-slate-900 rounded-xl border border-slate-800 transition-all";
+                    row.id = `row-${fact.id}`;
+                    
+                    row.innerHTML = `
+                        <span class="bg-slate-800 text-slate-400 font-extrabold text-xs px-2.5 py-1 rounded border border-slate-700">${fact.id}</span>
+                        <span class="text-sm md:text-base text-slate-300">${fact.phraseBefore}</span>
+                        <input type="text" id="input-${fact.id}" placeholder="[Ask Partner]" 
+                            class="bg-slate-950 border border-slate-700 text-amber-300 font-bold rounded-lg px-3 py-1.5 w-32 text-center text-sm focus:outline-none focus:border-blue-500 transition-all"
+                            oninput="checkSingle(${fact.id})"
+                            ${currentRole === 'T' ? `value="${fact.target}"` : ''}
+                        />
+                        <span class="text-sm md:text-base text-slate-300">${fact.phraseAfter}</span>
+                        
+                        <div id="codeCharDisplay-${fact.id}" class="hidden ml-auto flex items-center gap-1.5 text-xs font-mono font-extrabold text-amber-400 bg-amber-400/10 px-2 py-1 rounded border border-amber-500/30 neon-secret animate-pulse">
+                            <i class="fa-solid fa-fingerprint"></i> KEY: ${fact.codeChar}
+                        </div>
+                    `;
+                    logsContainer.appendChild(row);
+                } else {
+                    const keyItem = document.createElement("div");
+                    keyItem.className = "p-3 bg-amber-400/5 border border-amber-400/20 rounded-xl flex items-center justify-between";
+                    keyItem.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="bg-amber-400/10 text-amber-300 font-extrabold text-xs px-2 py-0.5 rounded border border-amber-400/20">${fact.id}</span>
+                            <span class="text-xs text-slate-400 font-semibold">THEY NEED ROOT VERB:</span>
+                        </div>
+                        <span class="font-extrabold text-sm text-amber-400 bg-amber-400/10 px-3 py-1 rounded-lg">
+                            "${fact.verb}"
+                        </span>
+                    `;
+                    intelContainer.appendChild(keyItem);
+                }
+            });
+
+            if (currentRole === "T") {
+                intelContainer.innerHTML = `
+                    <div class="text-center py-8 text-slate-500 flex flex-col items-center justify-center">
+                        <i class="fa-solid fa-graduation-cap text-4xl mb-2 text-fuchsia-500/50 animate-bounce"></i>
+                        <p class="font-bold text-slate-400 text-sm">Classroom Check View</p>
+                        <p class="text-xs max-w-xs mt-1">Both sheets are unified. Use this screen to conduct Whole-Class feedback.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function normalizeString(str) {
+            if (!str) return "";
+            return str.trim()
+                      .toLowerCase()
+                      .replace(/[\u2018\u2019’`‘]/g, "'")
+                      .replace(/\s+/g, " ");
+        }
+
+        function isCorrect(inputVal, targetVal) {
+            const normInput = normalizeString(inputVal);
+            const normTarget = normalizeString(targetVal);
+
+            if (normInput === normTarget) return true;
+
+            if (normTarget.startsWith("didn't ")) {
+                const fullForm = normTarget.replace("didn't ", "did not ");
+                if (normInput === fullForm) return true;
+            }
+            if (normTarget.startsWith("did not ")) {
+                const contractedForm = normTarget.replace("did not ", "didn't ");
+                if (normInput === contractedForm) return true;
+            }
+
+            return false;
+        }
+
+        function updateScoreUI() {
+            let correctCount = 0;
+            let totalGaps = 0;
+
+            factfile.forEach(fact => {
+                const isMyGap = (currentRole === "T" || fact.holder === currentRole);
+                if (isMyGap) {
+                    totalGaps++;
+                    const input = document.getElementById(`input-${fact.id}`);
+                    if (input && isCorrect(input.value, fact.target)) {
+                        correctCount++;
+                        const codeDisplay = document.getElementById(`codeCharDisplay-${fact.id}`);
+                        if (codeDisplay) codeDisplay.classList.remove("hidden");
+                    } else {
+                        const codeDisplay = document.getElementById(`codeCharDisplay-${fact.id}`);
+                        if (codeDisplay) codeDisplay.classList.add("hidden");
+                    }
+                }
+            });
+
+            const score = correctCount * 10;
+            document.getElementById("scoreDisplay").textContent = `${score} XP`;
+
+            const percentage = totalGaps > 0 ? (correctCount / totalGaps) * 100 : 0;
+            document.getElementById("progressBar").style.width = `${percentage}%`;
+        }
+
+        function checkSingle(id) {
+            const fact = factfile.find(f => f.id === id);
+            if (!fact) return;
+            const target = fact.target;
+
+            const input = document.getElementById(`input-${id}`);
+            const row = document.getElementById(`row-${id}`);
+            
+            if (isCorrect(input.value, target)) {
+                input.classList.remove("border-rose-500/60");
+                input.classList.add("neon-success");
+                row.classList.add("border-emerald-500/40", "bg-emerald-950/10");
+                playSound(523.25, 0.1, "triangle");
+            } else {
+                input.classList.remove("neon-success");
+                row.classList.remove("border-emerald-500/40", "bg-emerald-950/10");
+            }
+            updateScoreUI();
+        }
+
+        function checkMasterKey() {
+            const inputKey = normalizeString(document.getElementById("masterLaunchKey").value).toUpperCase();
+            if (inputKey === expectedLaunchKey) {
+                playSound(659.25, 0.25, "sine");
+                setTimeout(() => playSound(880, 0.4, "sine"), 150);
+                
+                document.getElementById("debriefPanel").classList.remove("hidden");
+                document.getElementById("debriefPanel").scrollIntoView({ behavior: 'smooth' });
+
+                if (timerInterval) toggleTimer();
+                alert("COORDINATE KEY CRACKED! Capsule Launch Initiated! 🚀 Check your Discovery Debrief below!");
+            } else {
+                playSound(150, 0.3, "sawtooth");
+                alert("DECRYPTION ERROR: Incorrect 12-character key. Verify your coordinates with your partner!");
+            }
+        }
+
+        function verifyAll() {
+            let allCorrect = true;
+            factfile.forEach(fact => {
+                const input = document.getElementById(`input-${fact.id}`);
+                if (input) {
+                    if (!isCorrect(input.value, fact.target)) {
+                        allCorrect = false;
+                        input.classList.add("border-rose-500/60");
+                        input.classList.remove("neon-success");
+                    } else {
+                        input.classList.remove("border-rose-500/60");
+                        input.classList.add("neon-success");
+                    }
+                }
+            });
+
+            updateScoreUI();
+
+            if (allCorrect) {
+                playSound(659.25, 0.25, "sine");
+                alert("All individual systems green! Collect your 6 coordinates, ask your partner for their 6, and combine them!");
+            } else {
+                playSound(150, 0.3, "sawtooth");
+                alert("Some coordinates are missing or incorrect! Keep consulting with your partner!");
+            }
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById("timerBtn");
+            const playIcon = document.getElementById("playIcon");
+            const btnText = document.getElementById("btnText");
+
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                playIcon.className = "fa-solid fa-play";
+                btnText.textContent = "Start";
+                btn.className = "bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1 rounded font-bold transition-all flex items-center gap-1";
+            } else {
+                timerInterval = setInterval(() => {
+                    if (timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        playSound(100, 1, "square");
+                        alert("Countdown Terminated! Time's Up!");
+                        return;
+                    }
+                    timerSeconds--;
+                    updateTimerUI();
+                }, 1000);
+
+                playIcon.className = "fa-solid fa-pause";
+                btnText.textContent = "Pause";
+                btn.className = "bg-amber-600 hover:bg-amber-500 text-white text-xs px-3 py-1 rounded font-bold transition-all flex items-center gap-1";
+            }
+        }
+
+        function resetTimer() {
+            if (timerInterval) toggleTimer();
+            timerSeconds = 240;
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+            const secs = (timerSeconds % 60).toString().padStart(2, '0');
+            document.getElementById("timerDisplay").textContent = `${mins}:${secs}`;
+        }
+    </script>
+</body>
+</html>
